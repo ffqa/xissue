@@ -223,3 +223,14 @@ CREATE TABLE IF NOT EXISTS project_test_plans (
 );
 
 CREATE INDEX IF NOT EXISTS idx_project_test_plans ON project_test_plans(project_id, status);
+
+CREATE TABLE IF NOT EXISTS feedbacks (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    issue_id   INTEGER NOT NULL REFERENCES issues(id) ON DELETE CASCADE,
+    kind       TEXT NOT NULL,
+    actor      TEXT NOT NULL DEFAULT '',
+    detail     TEXT NOT NULL DEFAULT '',
+    created_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_feedbacks_issue ON feedbacks(issue_id);

@@ -293,6 +293,7 @@ func (s *Server) routes() {
 	m.HandleFunc("GET /api/issues/{id}/comments", s.handleListComments)
 	m.HandleFunc("POST /api/issues/{id}/comments", s.handleAddComment)
 	m.HandleFunc("GET /api/issues/{id}/events", s.handleListIssueEvents)
+	m.HandleFunc("GET /api/issues/{id}/feedbacks", s.handleListFeedbacks)
 	m.HandleFunc("GET /api/issues/{id}/subissues", s.handleListSubIssues)
 	m.HandleFunc("GET /api/issues/{id}/pr-links", s.handleListIssuePRLinks)
 	m.HandleFunc("POST /api/issues/{id}/pr-links", s.handleAddIssuePRLink)

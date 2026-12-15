@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -209,14 +210,35 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
+	old, _ := s.st.GetIssue(r.Context(), id)
 	issue, err := s.st.UpdateIssue(r.Context(), id, patch)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
+	if patch.Labels != nil {
+		// Only the manual PATCH path feeds the ledger; AddIssueLabels and
+		// the sync/automation paths never call this handler.
+		if detail, err := json.Marshal(map[string]any{"from": old.Labels, "to": *patch.Labels}); err == nil {
+			_ = s.st.AddFeedback(r.Context(), id, "label_edit", "manual", string(detail))
+		}
+	}
 	s.runner.ExportIssueMarkdown(r.Context(), issue.ID)
 	s.hub.BroadcastIssueUpdated(issue)
 	writeJSON(w, http.StatusOK, issue)
+}
+
+func (s *Server) handleListFeedbacks(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(w, r, "id")
+	if !ok {
+		return
+	}
+	list, err := s.st.ListFeedbacks(r.Context(), id)
+	if err != nil {
+		writeErr(w, http.StatusInternalServerError, err)
+		return
+	}
+	writeJSON(w, http.StatusOK, list)
 }
 
 func (s *Server) cancelIssueRuns(ctx context.Context, issueID int64) {

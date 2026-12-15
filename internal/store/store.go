@@ -1128,6 +1128,36 @@ func (s *Store) ListIssueEvents(ctx context.Context, issueID int64) ([]domain.Is
 	return out, rows.Err()
 }
 
+// AddFeedback records one manual feedback row for an issue. Only human
+// actions (HTTP handlers) call this; automation paths never do.
+func (s *Store) AddFeedback(ctx context.Context, issueID int64, kind, actor, detail string) error {
+	if actor == "" {
+		actor = "manual"
+	}
+	_, err := s.db.ExecContext(ctx, `INSERT INTO feedbacks(issue_id, kind, actor, detail, created_at) VALUES(?,?,?,?,?)`,
+		issueID, kind, actor, detail, now())
+	return err
+}
+
+func (s *Store) ListFeedbacks(ctx context.Context, issueID int64) ([]domain.Feedback, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT id, issue_id, kind, actor, detail, created_at FROM feedbacks WHERE issue_id=? ORDER BY created_at ASC, id ASC`, issueID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := []domain.Feedback{}
+	for rows.Next() {
+		var f domain.Feedback
+		var created string
+		if err := rows.Scan(&f.ID, &f.IssueID, &f.Kind, &f.Actor, &f.Detail, &created); err != nil {
+			return nil, err
+		}
+		f.CreatedAt = parseTime(created)
+		out = append(out, f)
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) ListIssuePRLinks(ctx context.Context, issueID int64) ([]domain.IssuePRLink, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, issue_id, url, title, state, created_at FROM issue_pr_links WHERE issue_id=? ORDER BY id ASC`, issueID)
 	if err != nil {

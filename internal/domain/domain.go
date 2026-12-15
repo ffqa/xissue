@@ -244,6 +244,15 @@ type IssueEvent struct {
 	CreatedAt time.Time `json:"createdAt"`
 }
 
+type Feedback struct {
+	ID        int64     `json:"id"`
+	IssueID   int64     `json:"issueId"`
+	Kind      string    `json:"kind"`
+	Actor     string    `json:"actor"`
+	Detail    string    `json:"detail"`
+	CreatedAt time.Time `json:"createdAt"`
+}
+
 type IssuePRLink struct {
 	ID        int64     `json:"id"`
 	IssueID   int64     `json:"issueId"`

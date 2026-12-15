@@ -103,7 +103,9 @@ func keywordPosition(text, keyword string) int {
 // ClassifyIssue uses explicit labels first, then conservative title/body
 // keywords. Suggestions are intentionally non-actionable: the harness should
 // wait for the author or a maintainer instead of spending an agent run.
-func ClassifyIssue(issue domain.Issue) TriageResult {
+// lessons carries the keyword→kind map learned from human corrections and
+// overrides the heuristic kind for every keyword it names.
+func ClassifyIssue(issue domain.Issue, lessons map[string]IssueKind) TriageResult {
 	labels := normalizeLabels(issue.Labels)
 	text := strings.TrimSpace(issue.Title + "\n" + issue.Body)
 
@@ -157,13 +159,56 @@ func ClassifyIssue(issue domain.Issue) TriageResult {
 	if len(kw) == 0 {
 		return TriageResult{Kind: IssueKindUnknown, Reason: "no bug/feature/suggestion signal"}
 	}
+	// Human corrections win over the heuristic for the term they name.
+	for i := range kw {
+		if learned, ok := lessons[kw[i].term]; ok {
+			kw[i].kind = learned
+		}
+	}
 	best := kw[0]
 	for _, m := range kw[1:] {
 		if m.pos < best.pos || (m.pos == best.pos && triageLabelOrder[m.kind] < triageLabelOrder[best.kind]) {
 			best = m
 		}
 	}
-	return makeTriageResult(best.kind, canonicalTriageLabel(best.kind), "keyword:"+best.term)
+	reason := "keyword:" + best.term
+	if _, ok := lessons[best.term]; ok {
+		reason = "lesson:" + best.term
+	}
+	return makeTriageResult(best.kind, canonicalTriageLabel(best.kind), reason)
+}
+
+// CorrectionLesson turns one human relabeling into at most one triage lesson:
+// when the pre-edit classification came from a keyword and the human's labels
+// name a different kind, that keyword belongs to the human's kind.
+func CorrectionLesson(old domain.Issue, to []string) (string, IssueKind, bool) {
+	before := ClassifyIssue(old, nil)
+	if !strings.HasPrefix(before.Reason, "keyword:") {
+		return "", "", false
+	}
+	keyword := strings.TrimPrefix(before.Reason, "keyword:")
+	human := labelKind(to)
+	if human == IssueKindUnknown || human == before.Kind {
+		return "", "", false
+	}
+	return keyword, human, true
+}
+
+// labelKind classifies by explicit canonical labels only, preferring
+// bug > feature > suggestion on conflicts.
+func labelKind(labels []string) IssueKind {
+	set := normalizeLabels(labels)
+	best := IssueKindUnknown
+	for kind, candidates := range map[IssueKind][]string{
+		IssueKindBug:        bugLabels,
+		IssueKindFeature:    featureLabels,
+		IssueKindSuggestion: suggestionLabels,
+	} {
+		if firstLabelMatch(set, candidates) != "" && (best == IssueKindUnknown || triageLabelOrder[kind] < triageLabelOrder[best]) {
+			best = kind
+		}
+	}
+	return best
 }
 
 func canonicalTriageLabel(kind IssueKind) string {

@@ -186,7 +186,12 @@ func (s *Server) handleNewRemoteIssue(ctx context.Context, proj *domain.Project,
 	if err != nil {
 		return
 	}
-	triage := runner.ClassifyIssue(*issue)
+	lessons, _ := s.st.ListTriageLessons(ctx)
+	learned := map[string]runner.IssueKind{}
+	for keyword, kind := range lessons {
+		learned[keyword] = runner.IssueKind(kind)
+	}
+	triage := runner.ClassifyIssue(*issue, learned)
 	if triage.Kind == runner.IssueKindUnknown {
 		s.runner.LogMonitor("INFO", "triage", fmt.Sprintf("%s 未识别为 Bug/需求/建议，跳过自动处理", issue.Key))
 		return
@@ -215,7 +220,12 @@ func (s *Server) triageExistingRemoteIssue(ctx context.Context, proj *domain.Pro
 	if err != nil || issue.Status == domain.IssueDone {
 		return
 	}
-	triage := runner.ClassifyIssue(*issue)
+	lessons, _ := s.st.ListTriageLessons(ctx)
+	learned := map[string]runner.IssueKind{}
+	for keyword, kind := range lessons {
+		learned[keyword] = runner.IssueKind(kind)
+	}
+	triage := runner.ClassifyIssue(*issue, learned)
 	if triage.Kind == runner.IssueKindUnknown {
 		return
 	}

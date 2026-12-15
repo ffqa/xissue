@@ -234,3 +234,10 @@ CREATE TABLE IF NOT EXISTS feedbacks (
 );
 
 CREATE INDEX IF NOT EXISTS idx_feedbacks_issue ON feedbacks(issue_id);
+
+CREATE TABLE IF NOT EXISTS triage_lessons (
+    keyword    TEXT NOT NULL UNIQUE,
+    kind       TEXT NOT NULL,
+    hits       INTEGER NOT NULL DEFAULT 1,
+    updated_at TEXT NOT NULL
+);

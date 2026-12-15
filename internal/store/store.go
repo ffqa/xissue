@@ -1158,6 +1158,32 @@ func (s *Store) ListFeedbacks(ctx context.Context, issueID int64) ([]domain.Feed
 	return out, rows.Err()
 }
 
+// LearnTriageLesson records that a human decision assigned keyword to kind.
+// Repeated lessons on the same keyword refresh the kind and count the hits.
+func (s *Store) LearnTriageLesson(ctx context.Context, keyword, kind string) error {
+	_, err := s.db.ExecContext(ctx, `INSERT INTO triage_lessons(keyword, kind, hits, updated_at) VALUES(?,?,1,?)
+		ON CONFLICT(keyword) DO UPDATE SET kind=excluded.kind, hits=hits+1, updated_at=excluded.updated_at`,
+		keyword, kind, now())
+	return err
+}
+
+func (s *Store) ListTriageLessons(ctx context.Context) (map[string]string, error) {
+	rows, err := s.db.QueryContext(ctx, `SELECT keyword, kind FROM triage_lessons`)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]string{}
+	for rows.Next() {
+		var keyword, kind string
+		if err := rows.Scan(&keyword, &kind); err != nil {
+			return nil, err
+		}
+		out[keyword] = kind
+	}
+	return out, rows.Err()
+}
+
 func (s *Store) ListIssuePRLinks(ctx context.Context, issueID int64) ([]domain.IssuePRLink, error) {
 	rows, err := s.db.QueryContext(ctx, `SELECT id, issue_id, url, title, state, created_at FROM issue_pr_links WHERE issue_id=? ORDER BY id ASC`, issueID)
 	if err != nil {

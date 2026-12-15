@@ -2,9 +2,9 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
-	"encoding/json"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -13,6 +13,7 @@ import (
 
 	"github.com/xpier/xissue/internal/domain"
 	"github.com/xpier/xissue/internal/provider"
+	"github.com/xpier/xissue/internal/runner"
 	"github.com/xpier/xissue/internal/store"
 )
 
@@ -221,6 +222,9 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 		// the sync/automation paths never call this handler.
 		if detail, err := json.Marshal(map[string]any{"from": old.Labels, "to": *patch.Labels}); err == nil {
 			_ = s.st.AddFeedback(r.Context(), id, "label_edit", "manual", string(detail))
+		}
+		if keyword, kind, ok := runner.CorrectionLesson(*old, *patch.Labels); ok {
+			_ = s.st.LearnTriageLesson(r.Context(), keyword, string(kind))
 		}
 	}
 	s.runner.ExportIssueMarkdown(r.Context(), issue.ID)

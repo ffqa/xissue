@@ -32,7 +32,7 @@ func TestClassifyIssue(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			got := ClassifyIssue(domainIssue(tc.title, tc.body, tc.labels))
+			got := ClassifyIssue(domainIssue(tc.title, tc.body, tc.labels), nil)
 			if got.Kind != tc.want {
 				t.Fatalf("kind=%s want %s (result=%+v)", got.Kind, tc.want, got)
 			}

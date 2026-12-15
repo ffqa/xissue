@@ -63,6 +63,9 @@ type Server struct {
 	dbUsed     uint64
 
 	terminalSem chan struct{}
+	// Telegram remote control state: the loop goroutine owns tgOffset.
+	tgBase   string // test override for api.telegram.org
+	tgOffset int64
 }
 
 func New(cfg *config.Config, st *store.Store) *Server {
@@ -89,6 +92,7 @@ func New(cfg *config.Config, st *store.Store) *Server {
 	go s.autoUpdateLoop()
 	go s.statusLoop()
 	go s.jobLoop()
+	go s.telegramRemoteLoop()
 	return s
 }
 

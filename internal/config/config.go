@@ -50,16 +50,17 @@ type RunnerConfig struct {
 
 // MonitorConfig controls branch and PR background monitoring and external notifications.
 type MonitorConfig struct {
-	Enabled           bool   `yaml:"enabled" json:"enabled"`                                       // 监控总开关 (true=运行, false=暂停)
-	ActiveHours       string `yaml:"activeHours" json:"activeHours"`                               // 活跃时间段，如 "08:00-20:00" 或 "8-20"，留空全天
-	PublicURL         string `yaml:"publicUrl,omitempty" json:"publicUrl,omitempty"`               // 外部通知里链接使用的访问地址，如 http://100.64.0.2:7789；留空自动推导
-	TelegramBotToken  string `yaml:"telegramBotToken,omitempty" json:"telegramBotToken,omitempty"` // Telegram Bot Token
-	TelegramChatID    string `yaml:"telegramChatId,omitempty" json:"telegramChatId,omitempty"`     // Telegram Chat ID
-	WebhookURL        string `yaml:"webhookUrl,omitempty" json:"webhookUrl,omitempty"`             // 通用 Webhook (飞书/企微/钉钉/Slack)
-	SyncIssues        bool   `yaml:"syncIssues" json:"syncIssues"`                                 // 全局自动同步各项目的远程 Issue
-	SyncIntervalMin   int    `yaml:"syncIntervalMin" json:"syncIntervalMin"`                       // 自动同步间隔（分钟），默认 5
-	AutoDevelopIssues bool   `yaml:"autoDevelopIssues" json:"autoDevelopIssues"`                   // 全局自动开发判定为 Bug/需求的 Issue
-	AutoFixCIFailures bool   `yaml:"autoFixCIFailures" json:"autoFixCIFailures"`                   // 可选：PR CI 失败时在同一分支自动修复（最多 3 次）
+	Enabled             bool     `yaml:"enabled" json:"enabled"`                                             // 监控总开关 (true=运行, false=暂停)
+	ActiveHours         string   `yaml:"activeHours" json:"activeHours"`                                     // 活跃时间段，如 "08:00-20:00" 或 "8-20"，留空全天
+	PublicURL           string   `yaml:"publicUrl,omitempty" json:"publicUrl,omitempty"`                     // 外部通知里链接使用的访问地址，如 http://100.64.0.2:7789；留空自动推导
+	TelegramBotToken    string   `yaml:"telegramBotToken,omitempty" json:"telegramBotToken,omitempty"`       // Telegram Bot Token
+	TelegramChatID      string   `yaml:"telegramChatId,omitempty" json:"telegramChatId,omitempty"`           // Telegram Chat ID
+	TelegramRemoteChats []string `yaml:"telegramRemoteChats,omitempty" json:"telegramRemoteChats,omitempty"` // Telegram 遥控白名单 chat id；为空 = 遥控整体关闭
+	WebhookURL          string   `yaml:"webhookUrl,omitempty" json:"webhookUrl,omitempty"`                   // 通用 Webhook (飞书/企微/钉钉/Slack)
+	SyncIssues          bool     `yaml:"syncIssues" json:"syncIssues"`                                       // 全局自动同步各项目的远程 Issue
+	SyncIntervalMin     int      `yaml:"syncIntervalMin" json:"syncIntervalMin"`                             // 自动同步间隔（分钟），默认 5
+	AutoDevelopIssues   bool     `yaml:"autoDevelopIssues" json:"autoDevelopIssues"`                         // 全局自动开发判定为 Bug/需求的 Issue
+	AutoFixCIFailures   bool     `yaml:"autoFixCIFailures" json:"autoFixCIFailures"`                         // 可选：PR CI 失败时在同一分支自动修复（最多 3 次）
 	// NotificationRoutes maps notification event kinds to external channels
 	// (browser/telegram/webhook). An empty map preserves legacy "send all".
 	NotificationRoutes map[string][]string `yaml:"notificationRoutes,omitempty" json:"notificationRoutes,omitempty"`
@@ -174,17 +175,18 @@ const MaskedSecret = "******"
 
 // MonitorPatch updates only the supplied monitor fields.
 type MonitorPatch struct {
-	Enabled            *bool                `json:"enabled"`
-	ActiveHours        *string              `json:"activeHours"`
-	PublicURL          *string              `json:"publicUrl"`
-	TelegramBotToken   *string              `json:"telegramBotToken"`
-	TelegramChatID     *string              `json:"telegramChatId"`
-	WebhookURL         *string              `json:"webhookUrl"`
-	SyncIssues         *bool                `json:"syncIssues"`
-	SyncIntervalMin    *int                 `json:"syncIntervalMin"`
-	AutoDevelopIssues  *bool                `json:"autoDevelopIssues"`
-	AutoFixCIFailures  *bool                `json:"autoFixCIFailures"`
-	NotificationRoutes *map[string][]string `json:"notificationRoutes"`
+	Enabled             *bool                `json:"enabled"`
+	ActiveHours         *string              `json:"activeHours"`
+	PublicURL           *string              `json:"publicUrl"`
+	TelegramBotToken    *string              `json:"telegramBotToken"`
+	TelegramChatID      *string              `json:"telegramChatId"`
+	TelegramRemoteChats *[]string            `json:"telegramRemoteChats"`
+	WebhookURL          *string              `json:"webhookUrl"`
+	SyncIssues          *bool                `json:"syncIssues"`
+	SyncIntervalMin     *int                 `json:"syncIntervalMin"`
+	AutoDevelopIssues   *bool                `json:"autoDevelopIssues"`
+	AutoFixCIFailures   *bool                `json:"autoFixCIFailures"`
+	NotificationRoutes  *map[string][]string `json:"notificationRoutes"`
 }
 
 // MaskedMonitorSnapshot returns monitor settings with credentials masked.
@@ -556,6 +558,7 @@ func (c *Config) UpdateMonitor(m MonitorConfig) error {
 	m.PublicURL = strings.TrimSpace(m.PublicURL)
 	m.SyncIntervalMin = normalizeSyncInterval(m.SyncIntervalMin)
 	m.NotificationRoutes = sanitizeNotificationRoutes(m.NotificationRoutes)
+	m.TelegramRemoteChats = normalizeChats(m.TelegramRemoteChats)
 	c.Monitor = m
 	return c.saveLocked()
 }
@@ -599,12 +602,26 @@ func (c *Config) PatchMonitor(p MonitorPatch) error {
 	if p.AutoFixCIFailures != nil {
 		m.AutoFixCIFailures = *p.AutoFixCIFailures
 	}
+	if p.TelegramRemoteChats != nil {
+		m.TelegramRemoteChats = normalizeChats(*p.TelegramRemoteChats)
+	}
 	if p.NotificationRoutes != nil {
 		m.NotificationRoutes = sanitizeNotificationRoutes(*p.NotificationRoutes)
 	}
 	m.SyncIntervalMin = normalizeSyncInterval(m.SyncIntervalMin)
 	c.Monitor = m
 	return c.saveLocked()
+}
+
+// normalizeChats trims each whitelist entry and drops empties.
+func normalizeChats(in []string) []string {
+	out := make([]string, 0, len(in))
+	for _, chat := range in {
+		if chat = strings.TrimSpace(chat); chat != "" {
+			out = append(out, chat)
+		}
+	}
+	return out
 }
 
 // NotificationEventKinds are the event kinds exposed in the routing UI.

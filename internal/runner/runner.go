@@ -191,7 +191,14 @@ type Runner struct {
 	lastUpdatedPRs  int
 	automation      *automation.Engine
 	remote          RemoteExecutor
+	muted           atomic.Bool // external notification channels silenced by /mute
 }
+
+// SetMuted silences or re-enables the external notification channels
+// (Telegram and webhook). In-app notifications keep flowing.
+func (r *Runner) SetMuted(v bool) { r.muted.Store(v) }
+
+func (r *Runner) Muted() bool { return r.muted.Load() }
 
 func New(cfg *config.Config, st *store.Store, notify Notifier) *Runner {
 	ctx, cancel := context.WithCancel(context.Background())

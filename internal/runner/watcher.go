@@ -139,6 +139,9 @@ func (r *Runner) sendExternalNotification(kind, title, body, link string) {
 	webhookURL := strings.TrimSpace(mon.WebhookURL)
 	allowTelegram := notificationRouteAllows(mon.NotificationRoutes, kind, "telegram")
 	allowWebhook := notificationRouteAllows(mon.NotificationRoutes, kind, "webhook")
+	if r.muted.Load() {
+		return
+	}
 
 	// Each channel gets its own goroutine and timeout: an unreachable
 	// telegram.org must not starve the webhook or notification plugins.

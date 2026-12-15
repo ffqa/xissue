@@ -21,6 +21,7 @@ import type {
   InspectResult,
   Issue,
   Job,
+  Feedback,
   IssueEvent,
   IssuePRLink,
   IssuePriority,
@@ -349,6 +350,7 @@ export const api = {
   updateIssue: (id: number, b: { title?: string; body?: string; labels?: string[]; priority?: IssuePriority; status?: IssueStatus }) =>
     patch<Issue>(`/api/issues/${id}`, b),
   issueEvents: (issueId: number) => get<IssueEvent[]>(`/api/issues/${issueId}/events`),
+  issueFeedbacks: (issueId: number) => get<Feedback[]>(`/api/issues/${issueId}/feedbacks`),
   issuePRLinks: (issueId: number) => get<IssuePRLink[]>(`/api/issues/${issueId}/pr-links`),
   addIssuePRLink: (issueId: number, b: { url: string; title?: string }) =>
     post<IssuePRLink>(`/api/issues/${issueId}/pr-links`, b),
@@ -461,6 +463,7 @@ export const qk = {
   issue: (id: number) => ['issue', id] as const,
   comments: (issueId: number) => ['comments', issueId] as const,
   issueEvents: (issueId: number) => ['issueEvents', issueId] as const,
+  feedbacks: (issueId: number) => ['feedbacks', issueId] as const,
   issuePRLinks: (issueId: number) => ['issuePRLinks', issueId] as const,
   subIssues: (issueId: number) => ['subIssues', issueId] as const,
   attachments: (issueId: number) => ['attachments', issueId] as const,

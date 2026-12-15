@@ -97,6 +97,7 @@ export default function IssuePage() {
 
   const commentsQ = useQuery({ queryKey: qk.comments(id), queryFn: () => api.comments(id) });
   const issueEventsQ = useQuery({ queryKey: qk.issueEvents(id), queryFn: () => api.issueEvents(id) });
+  const feedbacksQ = useQuery({ queryKey: qk.feedbacks(id), queryFn: () => api.issueFeedbacks(id) });
   const subIssuesQ = useQuery({ queryKey: qk.subIssues(id), queryFn: () => api.subIssues(id), enabled: !!issue });
   const parentQ = useQuery({
     queryKey: qk.issue(issue?.parentIssueId ?? 0),
@@ -185,6 +186,23 @@ export default function IssuePage() {
         body: e.actor === 'system' ? undefined : e.actor,
       });
     }
+    for (const f of feedbacksQ.data ?? []) {
+      if (f.kind !== 'label_edit') continue;
+      let body: string | undefined;
+      try {
+        const d = JSON.parse(f.detail) as { from?: string[]; to?: string[] };
+        body = `${(d.from ?? []).join(', ') || '∅'} → ${(d.to ?? []).join(', ') || '∅'}`;
+      } catch {
+        body = f.detail;
+      }
+      items.push({
+        key: `feedback-${f.id}`,
+        at: f.createdAt,
+        icon: '🧾',
+        title: `台账 · 人工改标签 (${f.actor})`,
+        body,
+      });
+    }
     for (const c of commentsQ.data ?? []) {
       items.push({
         key: `comment-${c.id}`,
@@ -221,7 +239,7 @@ export default function IssuePage() {
       }
     }
     return items.sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
-  }, [issue, issueEventsQ.data, commentsQ.data, runs]);
+  }, [issue, issueEventsQ.data, feedbacksQ.data, commentsQ.data, runs]);
 
   const [tab, setTab] = useState<'log' | 'diff'>('log');
   const [agent, setAgent] = useState<string>('');
@@ -358,6 +376,7 @@ export default function IssuePage() {
       qc.setQueryData(qk.issue(id), u);
       qc.invalidateQueries({ queryKey: qk.issues(u.projectId) });
       qc.invalidateQueries({ queryKey: qk.issueEvents(id) });
+      qc.invalidateQueries({ queryKey: qk.feedbacks(id) });
       setEditOpen(false);
     },
   });

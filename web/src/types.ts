@@ -222,6 +222,15 @@ export interface IssueEvent {
   createdAt: string;
 }
 
+export interface Feedback {
+  id: number;
+  issueId: number;
+  kind: string;
+  actor: string;
+  detail: string;
+  createdAt: string;
+}
+
 export interface Attachment {
   id: number;
   issueId: number;

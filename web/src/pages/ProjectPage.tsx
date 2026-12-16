@@ -227,6 +227,7 @@ export default function ProjectPage() {
     testLoop: false,
     maxIterations: 2,
   });
+  const [cfgTaskLists, setCfgTaskLists] = useState(true);
   const setWorkflow = (patch: Partial<ProjectWorkflow>) => setCfgWorkflow((w) => ({ ...w, ...patch }));
 
   // 规则配置表单状态
@@ -260,6 +261,7 @@ export default function ProjectPage() {
       autoDevelopLabels?: string[];
       autoDevelopText?: boolean;
       autoDevelopAuthors?: string[];
+      taskListsEnabled?: boolean;
       autoDevelopDailyLimit?: number;
       automationRules?: AutomationRule[];
       pullBranches?: string[];
@@ -564,6 +566,7 @@ export default function ProjectPage() {
       maxIterations: 2,
       ...(p.workflow ?? {}),
     });
+    setCfgTaskLists(p.taskListsEnabled ?? false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [view, p?.id]);
 
@@ -1575,6 +1578,7 @@ ${it.key} · ${ISSUE_STATUS_LABEL[it.status]}`}>{it.title}</div>
                     pullBranches: cfgPullBranches.split(',').map((s) => s.trim()).filter(Boolean),
                     runnerId: cfgRunnerID,
                     workflow: cfgWorkflow,
+                    taskListsEnabled: cfgTaskLists,
                   })
                 }
               >
@@ -1792,6 +1796,19 @@ ${it.key} · ${ISSUE_STATUS_LABEL[it.status]}`}>{it.title}</div>
                   gap: 8,
                 }}
               >
+                <label className="row" style={{ gap: 8, cursor: 'pointer' }}>
+                  <input
+                    type="checkbox"
+                    checked={cfgTaskLists}
+                    onChange={(e) => setCfgTaskLists(e.target.checked)}
+                  />
+                  <span style={{ fontSize: 13 }}>
+                    <b>☑️ 任务清单（TODO / 测试计划）</b>（默认关闭；老项目保持原状）
+                  </span>
+                  <span className="small dim">
+                    关闭后隐藏看板侧的 TODO/测试计划入口，完成的 issue 也不再自动生成测试计划。
+                  </span>
+                </label>
                 <b style={{ fontSize: 13 }}>🧭 工程工作流（可选，默认关闭）</b>
                 <span className="small dim">
                   开启后会写入运行工作区的 AGENTS.md；仓库自带的 AGENTS/README/skills 优先于这里。
@@ -2554,8 +2571,12 @@ ${it.key} · ${ISSUE_STATUS_LABEL[it.status]}`}>{it.title}</div>
         </PageShell>
       )}
 
-      {view === 'todos' && <ProjectTaskList projectId={id} kind="todos" />}
-      {view === 'test-plans' && <ProjectTaskList projectId={id} kind="test-plans" />}
+      {view === 'todos' && (project.data?.taskListsEnabled === false
+        ? <div className="page empty">任务清单已关闭。在 项目设置 → 工作流与分支模式 中开启。</div>
+        : <ProjectTaskList projectId={id} kind="todos" />)}
+      {view === 'test-plans' && (project.data?.taskListsEnabled === false
+        ? <div className="page empty">测试计划已关闭。在 项目设置 → 工作流与分支模式 中开启。</div>
+        : <ProjectTaskList projectId={id} kind="test-plans" />)}
 
       {prModalOpen && <PRModal projectId={id} />}
       {branchCleanupOpen && (

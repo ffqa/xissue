@@ -82,9 +82,12 @@ type Project struct {
 	PullBranches          []string         `json:"pullBranches"` // 手动/自动拉取时只更新这些分支，空=全部
 	RunnerID              string           `json:"runnerId"`     // empty = local built-in runner; otherwise a connected remote runner
 	Workflow              ProjectWorkflow  `json:"workflow"`
-	Repos                 []Repo           `json:"repos"`
-	CreatedAt             time.Time        `json:"createdAt"`
-	UpdatedAt             time.Time        `json:"updatedAt"`
+	// TaskListsEnabled gates the per-project todo/test-plan surfaces. Existing
+	// projects keep them on (column default 1); new projects start off.
+	TaskListsEnabled bool      `json:"taskListsEnabled"`
+	Repos            []Repo    `json:"repos"`
+	CreatedAt        time.Time `json:"createdAt"`
+	UpdatedAt        time.Time `json:"updatedAt"`
 }
 
 // DefaultAutoDevelopLabels lists labels/keywords that mark an issue as an

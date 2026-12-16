@@ -125,6 +125,11 @@ func TestMCPProjectTaskTools(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 新项目默认关闭任务清单；本测试覆盖工具行为，先开启。
+	on := true
+	if _, err := st.UpdateProject(ctx, proj.ID, store.ProjectPatch{TaskListsEnabled: &on}); err != nil {
+		t.Fatal(err)
+	}
 	pid := float64(proj.ID)
 
 	text, isErr := srv.callMCPTool(ctx, "xissue_add_todos", map[string]any{
@@ -198,5 +203,24 @@ func TestMCPProjectTaskTools(t *testing.T) {
 	text, isErr = srv.callMCPTool(ctx, "xissue_delete_test_plan", map[string]any{"planId": float64(plans[0].ID)})
 	if isErr || !strings.Contains(text, "\"ok\"") {
 		t.Fatalf("delete plan = %s", text)
+	}
+}
+
+// 任务清单降级：未开启的项目，MCP 的 todo/test-plan 工具直接报错。
+func TestMCPProjectTaskToolsDisabledByDefault(t *testing.T) {
+	srv, st, _ := newTestServer(t)
+	ctx := context.Background()
+	proj, err := st.CreateProject(ctx, "MCP tasks off", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	pid := float64(proj.ID)
+	_, isErr := srv.callMCPTool(ctx, "xissue_add_todo", map[string]any{"projectId": pid, "title": "x"})
+	if !isErr {
+		t.Fatal("add_todo should fail for a project without task lists")
+	}
+	_, isErr = srv.callMCPTool(ctx, "xissue_list_project_test_plans", map[string]any{"projectId": pid})
+	if !isErr {
+		t.Fatal("list_project_test_plans should fail for a project without task lists")
 	}
 }

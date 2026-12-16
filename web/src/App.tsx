@@ -217,7 +217,7 @@ function NotificationBell({ onOpenSettings }: { onOpenSettings: () => void }) {
 function SettingsRoute() {
   const { tab } = useParams();
   const nav = useNavigate();
-  const tabs = ['general', 'channels', 'routes', 'agents', 'automation'] as const;
+  const tabs = ['general', 'channels', 'routes', 'monitor', 'agents', 'automation'] as const;
   const initial = (tabs as readonly string[]).includes(tab ?? '') ? (tab as (typeof tabs)[number]) : 'general';
   return (
     <SettingsModal

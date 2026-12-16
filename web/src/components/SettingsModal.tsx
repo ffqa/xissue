@@ -20,7 +20,7 @@ import {
   type NotificationRoutes,
 } from '../notificationSettings';
 
-type SettingsTab = 'general' | 'channels' | 'routes' | 'agents' | 'automation';
+type SettingsTab = 'general' | 'channels' | 'routes' | 'monitor' | 'agents' | 'automation';
 
 export function SettingsModal({
   initialTab = 'general',
@@ -53,6 +53,11 @@ export function SettingsModal({
     autoMerge: '',
   });
   const [publicUrl, setPublicUrl] = useState('');
+  const [cfgActiveHours, setCfgActiveHours] = useState('');
+  const [cfgSyncIssues, setCfgSyncIssues] = useState(false);
+  const [cfgSyncIntervalMin, setCfgSyncIntervalMin] = useState(5);
+  const [cfgAutoDevelopIssues, setCfgAutoDevelopIssues] = useState(false);
+  const [cfgAutoFixCIFailures, setCfgAutoFixCIFailures] = useState(false);
   const [browserNotify, setBrowserNotify] = useState(readBrowserNotify());
   const [browserOnlyHidden, setBrowserOnlyHidden] = useState(readBrowserOnlyHidden());
   const [browserPermission, setBrowserPermission] = useState<string>(
@@ -78,6 +83,11 @@ export function SettingsModal({
     setCfgTgChatId(configQ.data.telegramChatId || '');
     setCfgWebhookUrl(configQ.data.webhookUrl || '');
     setPublicUrl(configQ.data.publicUrl || '');
+    setCfgActiveHours(configQ.data.activeHours || '');
+    setCfgSyncIssues(configQ.data.syncIssues ?? false);
+    setCfgSyncIntervalMin(configQ.data.syncIntervalMin || 5);
+    setCfgAutoDevelopIssues(configQ.data.autoDevelopIssues ?? false);
+    setCfgAutoFixCIFailures(configQ.data.autoFixCIFailures ?? false);
     const normalized = normalizeNotificationRoutes(configQ.data.notificationRoutes);
     setRoutes(normalized);
     writeBrowserRoutes(normalized);
@@ -186,6 +196,20 @@ export function SettingsModal({
     if (tab === 'general' || tab === 'agents') saveGeneralMut.mutate();
     else if (tab === 'channels' || tab === 'routes') saveChannelsMut.mutate();
     else if (tab === 'automation') saveGlobalRulesMut.mutate(globalRules);
+    else if (tab === 'monitor')
+      api
+        .patchMonitorConfig({
+          activeHours: cfgActiveHours,
+          syncIssues: cfgSyncIssues,
+          syncIntervalMin: cfgSyncIntervalMin,
+          autoDevelopIssues: cfgAutoDevelopIssues,
+          autoFixCIFailures: cfgAutoFixCIFailures,
+        })
+        .then((updated) => {
+          qc.setQueryData(qk.monitorConfig, updated);
+          toast.success('监控与同步设置已保存');
+        })
+        .catch((e) => toast.error(`保存失败: ${(e as Error).message}`));
   };
 
   useEffect(() => {
@@ -261,6 +285,7 @@ export function SettingsModal({
             { id: 'general', label: '🧭 通用' },
             { id: 'channels', label: '📨 通知渠道' },
             { id: 'routes', label: '🔀 事件路由' },
+            { id: 'monitor', label: '🛰 监控与同步' },
             { id: 'agents', label: '🤖 Agent' },
             { id: 'automation', label: '⚡ 自动化' },
           ].map((item) => (
@@ -436,6 +461,84 @@ export function SettingsModal({
                   </button>
                   <span className="small dim">测试会遵循「事件路由」中 test 的配置。</span>
                 </div>
+              </section>
+            </div>
+          )}
+
+          {tab === 'monitor' && (
+            <div className="col" style={{ gap: 18 }}>
+              <section className="settings-card">
+                <div className="row" style={{ justifyContent: 'space-between', gap: 10 }}>
+                  <h3 style={{ margin: 0 }}>🛰 监控与同步</h3>
+                  <button className="primary sm" onClick={saveCurrent}>保存监控设置</button>
+                </div>
+                <p className="small muted" style={{ marginTop: -6 }}>
+                  运行状态、暂停开关、手动同步与日志在「监控中心」页（/monitor）；这里只改配置，两处不再重复编辑。
+                </p>
+                <label className="field" style={{ margin: 0 }}>
+                  监控活跃时段 (Active Hours)
+                  <input
+                    type="text"
+                    className="sm mono"
+                    placeholder="如 08:00-20:00 (留空为全天)"
+                    value={cfgActiveHours}
+                    onChange={(e) => setCfgActiveHours(e.target.value)}
+                  />
+                  <span className="small dim" style={{ fontSize: 11, marginTop: 2 }}>
+                    非工作时间段自动休眠，停止后台轮询以节省资源与电量。
+                  </span>
+                </label>
+                <label className="field" style={{ margin: 0 }}>
+                  <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={cfgSyncIssues}
+                      onChange={(e) => setCfgSyncIssues(e.target.checked)}
+                    />
+                    自动同步远程 Issue
+                  </span>
+                  <span className="small dim" style={{ fontSize: 11, marginTop: 2 }}>
+                    按间隔拉取所有项目的开放 Issue；命中项目自动预开发规则的才会启动 Run。
+                  </span>
+                </label>
+                <label className="field" style={{ margin: 0 }}>
+                  同步间隔（分钟）
+                  <input
+                    type="number"
+                    className="sm mono"
+                    min={1}
+                    max={1440}
+                    value={cfgSyncIntervalMin}
+                    onChange={(e) => setCfgSyncIntervalMin(Math.max(1, Number(e.target.value) || 5))}
+                    disabled={!cfgSyncIssues}
+                  />
+                </label>
+                <label className="field" style={{ margin: 0 }}>
+                  <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={cfgAutoDevelopIssues}
+                      onChange={(e) => setCfgAutoDevelopIssues(e.target.checked)}
+                    />
+                    自动开发判定的 Bug / 需求
+                  </span>
+                  <span className="small dim" style={{ fontSize: 11, marginTop: 2 }}>
+                    只在本地打标并启动 Agent，完成后自动发 PR；不回写远程仓库。还要求项目开启「自动预开发」并配置作者白名单。
+                  </span>
+                </label>
+                <label className="field" style={{ margin: 0 }}>
+                  <span className="row" style={{ gap: 8, alignItems: 'center' }}>
+                    <input
+                      type="checkbox"
+                      checked={cfgAutoFixCIFailures}
+                      onChange={(e) => setCfgAutoFixCIFailures(e.target.checked)}
+                    />
+                    自动修复 PR CI 失败
+                  </span>
+                  <span className="small dim" style={{ fontSize: 11, marginTop: 2 }}>
+                    CI 失败时复用该 Run 的工作区分支修复并推送，不自动合并；每个 PR 最多 3 次。
+                  </span>
+                </label>
               </section>
             </div>
           )}

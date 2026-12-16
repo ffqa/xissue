@@ -7,6 +7,18 @@
 - 处理完一个任务批次且没有排队的后续任务时，**立即发版**，不把已提交改动留在未发布状态。
 - 每个 tag 必须有对应 CHANGELOG 条目；发布流程见 `scripts/brew-publish.sh` 与 `.github/workflows/release.yml`。
 
+## [0.8.16] - 2026-12-16
+
+### Changed
+
+- **定位收敛**（docs/POSITIONING.md 为范围单一来源，README 顶部引用）：三方生态（插件市场、brew/自动更新、MCP 一键安装、i18n）转维护模式。
+- **监控设置单入口**：活跃时段/自动同步/间隔/自动开发总开关/CI 自动修复移到 `/settings` 的「🛰 监控与同步」；`/monitor` 只保留运行状态、暂停、手动同步与日志，并提供跳转。
+- **任务清单降级**：`projects.task_lists_enabled`（存量项目保持开启，新建项目默认关闭）——关闭的项目隐藏侧栏 TODO/测试计划入口、直连 URL 显示引导、完成的 issue 不再自动生成测试计划、MCP 的 10 个 todo/test-plan 工具返回明确错误（更新/删除先按 ID 取项目再判定）。
+
+### Removed
+
+- kander 编排组（20261212-self-evolution-group）废弃：本地/远程任务分支、worktree、证据 refs 全部清理（用户决定改按 POSITIONING 直接实施）。
+
 ## [0.8.15] - 2026-11-28
 
 ### Fixed

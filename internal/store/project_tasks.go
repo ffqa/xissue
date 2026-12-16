@@ -427,6 +427,10 @@ func (s *Store) ensureTestPlanForIssue(ctx context.Context, issue *domain.Issue)
 	if issue == nil {
 		return nil
 	}
+	// 任务清单降级：未开启的项目不再自动生成回归测试计划。
+	if proj, err := s.GetProject(ctx, issue.ProjectID); err != nil || !proj.TaskListsEnabled {
+		return nil
+	}
 	base := normalizeTestPlanBase(issue.Title)
 	if base == "" {
 		base = issue.Key

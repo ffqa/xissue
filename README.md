@@ -1,5 +1,8 @@
 # xIssue (`xpier-issue`)
 
+
+> **定位与范围**：单人自托管的 issue 编排台（issue → Agent → 隔离执行 → 审查 Diff → 合并/PR → 留档），同时是 xkb 的编排后端。范围以 [`docs/POSITIONING.md`](docs/POSITIONING.md) 为准：三方生态（插件市场、brew/自动更新、MCP 一键安装、i18n）转维护模式；任务清单（todo/test-plan）为按项目可选；主路径只保留核心循环的最小面。
+
 **多 Git 仓库 + 拖拽式看板 + AI Agent 编排 + MCP 全 IDE 接入 + PR/分支监控 + Diff 审查** 工具（单文件二进制，内置 Web UI 与 SQLite）。
 
 仓库地址：<https://github.com/ffqa/xissue>

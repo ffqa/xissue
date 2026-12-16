@@ -54,8 +54,13 @@ export function Sidebar() {
     enabled: issueId > 0,
   });
   const activeProjectId = projectMatch?.[1] ?? (issueQ.data ? String(issueQ.data.projectId) : undefined);
+  const activeProject = (projectsQ.data ?? []).find((p) => String(p.id) === activeProjectId);
   const projectView = projectViewOf(pathname);
   const systemMode = isSystemRoute(pathname);
+  // 任务清单降级：未开启的项目不显示 TODO/测试计划入口。
+  const projectLinks = PROJECT_LINKS.filter(
+    (it) => activeProject?.taskListsEnabled !== false || !['todos', 'test-plans'].includes(it.key),
+  );
 
   useEffect(() => {
     localStorage.setItem(STORAGE_KEY, collapsed ? '1' : '0');
@@ -111,7 +116,7 @@ export function Sidebar() {
             {activeProjectId && (
               <>
                 <div className="sidebar-sec">当前项目</div>
-                {PROJECT_LINKS.map((it) => (
+                {projectLinks.map((it) => (
                   <Link
                     key={it.key || 'board'}
                     to={`/projects/${activeProjectId}${it.to}`}

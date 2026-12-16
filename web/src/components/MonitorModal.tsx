@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, qk } from '../api';
 import type { BranchWatch, MonitorConfig } from '../types';
@@ -10,6 +11,7 @@ interface MonitorModalProps {
 }
 
 export const MonitorModal: React.FC<MonitorModalProps> = ({ onOpenSettings }) => {
+  const nav = useNavigate();
   const qc = useQueryClient();
   const [hours, setHours] = useState<number>(8);
   const [levelFilter, setLevelFilter] = useState<string>('all');
@@ -268,78 +270,24 @@ export const MonitorModal: React.FC<MonitorModalProps> = ({ onOpenSettings }) =>
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 12 }}>
-              <label className="field" style={{ margin: 0 }}>
-                监控活跃时段 (Active Hours)
-                <input
-                  type="text"
-                  className="sm mono"
-                  placeholder="如 08:00-20:00 (留空为全天)"
-                  value={cfgActiveHours}
-                  onChange={(e) => setCfgActiveHours(e.target.value)}
-                />
-                <span className="dim small" style={{ fontSize: 11, marginTop: 2 }}>
-                  非工作时间段自动休眠，停止后台轮询以节省资源与电量。
-                </span>
-              </label>
-
-              <label className="field" style={{ margin: 0 }}>
-                <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={cfgSyncIssues}
-                    onChange={(e) => setCfgSyncIssues(e.target.checked)}
-                  />
-                  自动同步远程 Issue
-                </span>
-                <span className="dim small" style={{ fontSize: 11, marginTop: 2 }}>
-                  按间隔拉取所有项目的开放 Issue；新 Issue 若命中项目的自动预开发规则，会按既有配额启动 Run。
-                </span>
-              </label>
-
-              <label className="field" style={{ margin: 0 }}>
-                同步间隔（分钟）
-                <input
-                  type="number"
-                  className="sm mono"
-                  min={1}
-                  max={1440}
-                  value={cfgSyncIntervalMin}
-                  onChange={(e) => setCfgSyncIntervalMin(Math.max(1, Number(e.target.value) || 5))}
-                  disabled={!cfgSyncIssues}
-                />
-                <span className="dim small" style={{ fontSize: 11, marginTop: 2 }}>
-                  默认 5 分钟；仅监控总开关开启时生效。也可随时点上方「同步全部 Issue」立即执行。
-                </span>
-              </label>
-
-              <label className="field" style={{ margin: 0 }}>
-                <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={cfgAutoDevelopIssues}
-                    onChange={(e) => setCfgAutoDevelopIssues(e.target.checked)}
-                  />
-                  自动开发判定的 Bug / 需求
-                </span>
-                <span className="dim small" style={{ fontSize: 11, marginTop: 2 }}>
-                  同步后先判定类型：Bug/需求只在本地打标并启动 Agent，完成后自动发 PR；建议只在本地打标不开发。
-                  不会回写远程仓库标签。全局开关还要求项目自己开启「自动预开发」并配置作者白名单，否则跳过该项目。
-                </span>
-              </label>
-              <label className="field" style={{ margin: 0 }}>
-                <span className="row" style={{ gap: 8, alignItems: 'center' }}>
-                  <input
-                    type="checkbox"
-                    checked={cfgAutoFixCIFailures}
-                    onChange={(e) => setCfgAutoFixCIFailures(e.target.checked)}
-                  />
-                  自动修复 PR CI 失败
-                </span>
-                <span className="dim small" style={{ fontSize: 11, marginTop: 2 }}>
-                  仅对 open PR 生效：CI 失败时复用该 Run 的工作区分支进行修复并推送同一分支，不自动合并、不新建 PR；每个 PR 最多尝试 3 次。
-                </span>
-              </label>
+            <div
+              className="row"
+              style={{
+                gap: 10,
+                padding: '10px 12px',
+                background: 'var(--bg-1)',
+                border: '1px dashed var(--border)',
+                borderRadius: 8,
+                justifyContent: 'space-between',
+                flexWrap: 'wrap',
+              }}
+            >
+              <span className="small dim" style={{ flex: 1, minWidth: 220 }}>
+                活跃时段、自动同步、同步间隔、自动开发总开关与 CI 自动修复已移到
+                <b> 全局设置 → 🛰 监控与同步 </b>（避免两处编辑同一份配置）。本页保留运行状态、暂停开关、手动同步与日志。
+              </span>
+              <button className="ghost sm" onClick={() => nav('/settings/monitor')}>去全局设置修改</button>
+            </div>
 
               <div
                 className="row"
@@ -371,7 +319,6 @@ export const MonitorModal: React.FC<MonitorModalProps> = ({ onOpenSettings }) =>
                 )}
               </div>
             </div>
-          </div>
         )}
 
         {/* 顶部指标统计卡片组 */}

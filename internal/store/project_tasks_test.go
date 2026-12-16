@@ -137,6 +137,11 @@ func TestIssueCompletionAutoAddsTestPlan(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	// 新项目默认关闭任务清单；本测试验证开启后的自动生成行为。
+	on := true
+	if _, err := st.UpdateProject(ctx, proj.ID, ProjectPatch{TaskListsEnabled: &on}); err != nil {
+		t.Fatal(err)
+	}
 	issue, err := st.CreateLocalIssue(ctx, proj.ID, "登录流程", "", nil)
 	if err != nil {
 		t.Fatal(err)

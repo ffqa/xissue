@@ -41,6 +41,23 @@ type mcpError struct {
 // handleMCP implements the MCP Streamable HTTP transport. A single xIssue
 // process can therefore serve every IDE/agent session; clients that support
 // HTTP do not need to spawn one `xissue mcp` stdio bridge per session.
+// taskListsEnabled reports whether the target project still exposes the
+// todo/test-plan surfaces ( POSITIONING.md demotes them to per-project opt-in).
+func (s *Server) taskListsEnabled(ctx context.Context, pid int64) bool {
+	if pid <= 0 {
+		if projs, _ := s.st.ListProjects(ctx); len(projs) > 0 {
+			pid = projs[0].ID
+		} else {
+			return false
+		}
+	}
+	p, err := s.st.GetProject(ctx, pid)
+	if err != nil {
+		return false
+	}
+	return p.TaskListsEnabled
+}
+
 func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	if r.Method == http.MethodDelete {
 		// Stateless server: there is no per-client session to tear down.
@@ -666,6 +683,9 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		return string(b), false
 
 	case "xissue_list_project_todos", "xissue_list_project_test_plans":
+		if !s.taskListsEnabled(ctx, numArg("projectId")) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
+		}
 		pid := numArg("projectId")
 		if pid <= 0 {
 			if projs, _ := s.st.ListProjects(ctx); len(projs) > 0 {
@@ -689,6 +709,9 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		return string(b), false
 
 	case "xissue_add_todo", "xissue_add_test_plan":
+		if !s.taskListsEnabled(ctx, numArg("projectId")) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
+		}
 		pid := numArg("projectId")
 		if pid <= 0 {
 			if projs, _ := s.st.ListProjects(ctx); len(projs) > 0 {
@@ -719,6 +742,9 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		return string(b), false
 
 	case "xissue_add_todos", "xissue_add_test_plans":
+		if !s.taskListsEnabled(ctx, numArg("projectId")) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
+		}
 		pid := numArg("projectId")
 		if pid <= 0 {
 			if projs, _ := s.st.ListProjects(ctx); len(projs) > 0 {
@@ -801,6 +827,11 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		if tid <= 0 {
 			return "error: todoId is required", true
 		}
+		if cur, err := s.st.GetProjectTodoByID(ctx, tid); err != nil {
+			return "error: " + err.Error(), true
+		} else if !s.taskListsEnabled(ctx, cur.ProjectID) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
+		}
 		patch := store.ProjectTodoPatch{}
 		if v, ok := args["status"].(string); ok && strings.TrimSpace(v) != "" {
 			patch.Status = &v
@@ -823,6 +854,11 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		if tid <= 0 {
 			return "error: todoId is required", true
 		}
+		if cur, err := s.st.GetProjectTodoByID(ctx, tid); err != nil {
+			return "error: " + err.Error(), true
+		} else if !s.taskListsEnabled(ctx, cur.ProjectID) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
+		}
 		if err := s.st.DeleteProjectTodoByID(ctx, tid); err != nil {
 			return "error: " + err.Error(), true
 		}
@@ -832,6 +868,11 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		planID := numArg("planId")
 		if planID <= 0 {
 			return "error: planId is required", true
+		}
+		if cur, err := s.st.GetProjectTestPlanByID(ctx, planID); err != nil {
+			return "error: " + err.Error(), true
+		} else if !s.taskListsEnabled(ctx, cur.ProjectID) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
 		}
 		patch := store.ProjectTestPlanPatch{}
 		if v, ok := args["status"].(string); ok && strings.TrimSpace(v) != "" {
@@ -851,6 +892,11 @@ func (s *Server) callMCPTool(ctx context.Context, name string, args map[string]a
 		planID := numArg("planId")
 		if planID <= 0 {
 			return "error: planId is required", true
+		}
+		if cur, err := s.st.GetProjectTestPlanByID(ctx, planID); err != nil {
+			return "error: " + err.Error(), true
+		} else if !s.taskListsEnabled(ctx, cur.ProjectID) {
+			return "error: 该项目未启用任务清单（todo/测试计划已降级为按项目开启；在项目设置中打开）", true
 		}
 		if err := s.st.DeleteProjectTestPlanByID(ctx, planID); err != nil {
 			return "error: " + err.Error(), true

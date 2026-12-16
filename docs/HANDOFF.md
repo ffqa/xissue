@@ -579,6 +579,13 @@
 - **默认分支**: `preferredBranch = pullBranches[0] || repo.defaultBranch`；分支列表不含它时回退 defaultBranch，再回退列表第一个。
 - **配色**: `.diff-line` 显式 `var(--text)`，hunk/add/del 提高背景透明度与文字亮度，亮色主题独立。
 
+### 2.69 定位收敛与任务清单降级（0.8.16）
+
+- **定位文档**: `docs/POSITIONING.md` 为产品范围单一来源；README 顶部引用它。三方生态转维护、PR/提交与 monitor 双入口收敛、todo/testplan 降级。
+- **`taskListsEnabled`**: `projects.task_lists_enabled`（存量默认 1，`CreateProject` 显式插 0）；`ensureTestPlanForIssue` 按开关跳过；MCP 的 todo/test-plan 工具按项目门禁（更新/删除先 `GetXxxByID` 再查开关）；侧栏隐藏入口、直连 URL 显示引导文案。
+- **monitor 单入口**: 配置编辑只在 `/settings` 的「🛰 监控与同步」；`/monitor` 保留状态/暂停/手动同步/日志，并提供跳转链接。
+- kander 编排组（20261212-self-evolution-group）随用户决定废弃：看板数据目录已移除，本地/远程分支、worktree 已清理。
+
 ## 3. 核心架构与关键代码索引
 
 ```mermaid

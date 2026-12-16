@@ -74,6 +74,7 @@ export interface Project {
   pullBranches: string[];
   runnerId?: string;
   workflow?: ProjectWorkflow;
+  taskListsEnabled: boolean;
   repos: Repo[];
   createdAt: string;
   updatedAt: string;

@@ -115,6 +115,7 @@ func Open(path string) (*Store, error) {
 	_, _ = db.Exec(`ALTER TABLE projects ADD COLUMN auto_develop_daily_limit INTEGER NOT NULL DEFAULT 5`)
 	_, _ = db.Exec(`ALTER TABLE projects ADD COLUMN runner_id TEXT NOT NULL DEFAULT ''`)
 	_, _ = db.Exec(`ALTER TABLE projects ADD COLUMN workflow TEXT NOT NULL DEFAULT '{}'`)
+	_, _ = db.Exec(`ALTER TABLE projects ADD COLUMN task_lists_enabled INTEGER NOT NULL DEFAULT 1`)
 	_, _ = db.Exec(`ALTER TABLE runs ADD COLUMN auto_pr INTEGER NOT NULL DEFAULT 0`)
 	_, _ = db.Exec(`ALTER TABLE runs ADD COLUMN runner_id TEXT NOT NULL DEFAULT ''`)
 	_, _ = db.Exec(`ALTER TABLE runs ADD COLUMN input_tokens INTEGER NOT NULL DEFAULT 0`)
@@ -280,7 +281,7 @@ func (s *Store) uniqueProjectSlug(ctx context.Context, base string, excludeID in
 
 // ---------- Projects ----------
 
-const projectCols = `id, name, slug, description, pinned, dev_mode, target_branch, auto_pr_on_confirm, automation_rules, auto_develop, auto_develop_agent, auto_develop_labels, auto_develop_text, auto_develop_authors, auto_develop_daily_limit, pull_branches, runner_id, workflow, created_at, updated_at`
+const projectCols = `id, name, slug, description, pinned, dev_mode, target_branch, auto_pr_on_confirm, automation_rules, auto_develop, auto_develop_agent, auto_develop_labels, auto_develop_text, auto_develop_authors, auto_develop_daily_limit, pull_branches, runner_id, workflow, task_lists_enabled, created_at, updated_at`
 
 func scanProject(s interface{ Scan(...any) error }) (domain.Project, error) {
 	var p domain.Project
@@ -288,7 +289,8 @@ func scanProject(s interface{ Scan(...any) error }) (domain.Project, error) {
 	var autoPR, autoDevelop, autoDevelopText, autoDevelopDailyLimit, pinned int
 	var devMode string
 	var autoRulesRaw, autoLabelsRaw, autoAuthorsRaw, pullBranchesRaw, workflowRaw string
-	err := s.Scan(&p.ID, &p.Name, &p.Slug, &p.Description, &pinned, &devMode, &p.TargetBranch, &autoPR, &autoRulesRaw, &autoDevelop, &p.AutoDevelopAgent, &autoLabelsRaw, &autoDevelopText, &autoAuthorsRaw, &autoDevelopDailyLimit, &pullBranchesRaw, &p.RunnerID, &workflowRaw, &c, &u)
+	var taskListsRaw int
+	err := s.Scan(&p.ID, &p.Name, &p.Slug, &p.Description, &pinned, &devMode, &p.TargetBranch, &autoPR, &autoRulesRaw, &autoDevelop, &p.AutoDevelopAgent, &autoLabelsRaw, &autoDevelopText, &autoAuthorsRaw, &autoDevelopDailyLimit, &pullBranchesRaw, &p.RunnerID, &workflowRaw, &taskListsRaw, &c, &u)
 	if err != nil {
 		return p, err
 	}
@@ -312,6 +314,7 @@ func scanProject(s interface{ Scan(...any) error }) (domain.Project, error) {
 	if workflowRaw != "" && workflowRaw != "null" {
 		_ = json.Unmarshal([]byte(workflowRaw), &p.Workflow)
 	}
+	p.TaskListsEnabled = taskListsRaw != 0
 	p.Workflow.Normalize()
 	if autoDevelopDailyLimit <= 0 {
 		autoDevelopDailyLimit = 5
@@ -391,8 +394,8 @@ func (s *Store) CreateProject(ctx context.Context, name, desc string, devMode ..
 	if err != nil {
 		return nil, err
 	}
-	res, err := s.db.ExecContext(ctx, `INSERT INTO projects(name, slug, description, dev_mode, target_branch, auto_pr_on_confirm, auto_develop_labels, auto_develop_daily_limit, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)`,
-		name, slug, desc, string(dm), targetBranch, 1, string(labelsJSON), 5, t, t)
+	res, err := s.db.ExecContext(ctx, `INSERT INTO projects(name, slug, description, dev_mode, target_branch, auto_pr_on_confirm, auto_develop_labels, auto_develop_daily_limit, task_lists_enabled, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)`,
+		name, slug, desc, string(dm), targetBranch, 1, string(labelsJSON), 5, 0, t, t)
 	if err != nil {
 		return nil, err
 	}
@@ -418,6 +421,7 @@ type ProjectPatch struct {
 	PullBranches          *[]string                `json:"pullBranches"`
 	RunnerID              *string                  `json:"runnerId"`
 	Workflow              *domain.ProjectWorkflow  `json:"workflow"`
+	TaskListsEnabled      *bool                    `json:"taskListsEnabled"`
 }
 
 func (s *Store) UpdateProject(ctx context.Context, id int64, patch ProjectPatch) (*domain.Project, error) {
@@ -529,6 +533,9 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, patch ProjectPatch)
 		w.Normalize()
 		p.Workflow = w
 	}
+	if patch.TaskListsEnabled != nil {
+		p.TaskListsEnabled = *patch.TaskListsEnabled
+	}
 	autoInt := 0
 	if p.AutoPROnConfirm {
 		autoInt = 1
@@ -550,8 +557,12 @@ func (s *Store) UpdateProject(ctx context.Context, id int64, patch ProjectPatch)
 	labelsJSON, _ := json.Marshal(p.AutoDevelopLabels)
 	authorsJSON, _ := json.Marshal(p.AutoDevelopAuthors)
 	workflowJSON, _ := json.Marshal(p.Workflow)
-	if _, err := s.db.ExecContext(ctx, `UPDATE projects SET name=?, slug=?, description=?, pinned=?, dev_mode=?, target_branch=?, auto_pr_on_confirm=?, automation_rules=?, auto_develop=?, auto_develop_agent=?, auto_develop_labels=?, auto_develop_text=?, auto_develop_authors=?, auto_develop_daily_limit=?, pull_branches=?, runner_id=?, workflow=?, updated_at=? WHERE id=?`,
-		p.Name, p.Slug, p.Description, pinnedInt, string(p.DevMode), p.TargetBranch, autoInt, string(rulesJSON), autoDevInt, p.AutoDevelopAgent, string(labelsJSON), autoDevTextInt, string(authorsJSON), p.AutoDevelopDailyLimit, string(pullBranchesJSON), p.RunnerID, string(workflowJSON), now(), id); err != nil {
+	taskListsInt := 0
+	if p.TaskListsEnabled {
+		taskListsInt = 1
+	}
+	if _, err := s.db.ExecContext(ctx, `UPDATE projects SET name=?, slug=?, description=?, pinned=?, dev_mode=?, target_branch=?, auto_pr_on_confirm=?, automation_rules=?, auto_develop=?, auto_develop_agent=?, auto_develop_labels=?, auto_develop_text=?, auto_develop_authors=?, auto_develop_daily_limit=?, pull_branches=?, runner_id=?, workflow=?, task_lists_enabled=?, updated_at=? WHERE id=?`,
+		p.Name, p.Slug, p.Description, pinnedInt, string(p.DevMode), p.TargetBranch, autoInt, string(rulesJSON), autoDevInt, p.AutoDevelopAgent, string(labelsJSON), autoDevTextInt, string(authorsJSON), p.AutoDevelopDailyLimit, string(pullBranchesJSON), p.RunnerID, string(workflowJSON), taskListsInt, now(), id); err != nil {
 		return nil, err
 	}
 	return s.GetProject(ctx, id)

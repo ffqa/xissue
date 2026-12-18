@@ -1,26 +1,26 @@
 class Xissue < Formula
   desc "Personal AI Agent Issue & Multi-Repo Orchestrator"
   homepage "https://github.com/ffqa/xissue"
-  version "0.8.16"
+  version "0.8.17"
   license "MIT"
 
   on_macos do
     if Hardware::CPU.arm?
-      url "https://github.com/ffqa/xissue/releases/download/v0.8.16/xissue-v0.8.16-darwin-arm64.tar.gz"
-      sha256 "ed6aa4ed0a513ad17aa5ca9ecdc46605650b1937c39f5f804b57e02222180ee2"
+      url "https://github.com/ffqa/xissue/releases/download/v0.8.17/xissue-v0.8.17-darwin-arm64.tar.gz"
+      sha256 "0291e2416b1a1b26e1f2a235eb087039cff76a0650fb22e00b9f7ec5e573a74f"
     else
-      url "https://github.com/ffqa/xissue/releases/download/v0.8.16/xissue-v0.8.16-darwin-amd64.tar.gz"
-      sha256 "af5f50b97400ce22eba6e17d118e49ad5c5b5385de67fca73375991fe856b632"
+      url "https://github.com/ffqa/xissue/releases/download/v0.8.17/xissue-v0.8.17-darwin-amd64.tar.gz"
+      sha256 "387884d769f2474fda4d4d30ffe1f133ba8f59ad29c2160a765824f237dcee01"
     end
   end
 
   on_linux do
     if Hardware::CPU.arm?
-      url "https://github.com/ffqa/xissue/releases/download/v0.8.16/xissue-v0.8.16-linux-arm64.tar.gz"
-      sha256 "4e1aee5f0c06ef616cae3b0543615b8bf7af24b49c95ee142e940539a5811afd"
+      url "https://github.com/ffqa/xissue/releases/download/v0.8.17/xissue-v0.8.17-linux-arm64.tar.gz"
+      sha256 "de833664f2d459f505cf91b81424761ebae622bcd628140b0f4a6355317b9e8b"
     else
-      url "https://github.com/ffqa/xissue/releases/download/v0.8.16/xissue-v0.8.16-linux-amd64.tar.gz"
-      sha256 "07bcd3568a40ffba583b0c2407e11b932eea405d77e6eb12e983c4a93e3db1cf"
+      url "https://github.com/ffqa/xissue/releases/download/v0.8.17/xissue-v0.8.17-linux-amd64.tar.gz"
+      sha256 "b336569271ca93cb81c2149cc5bc8c6777ba05582d05b90a0cf00aea036ecc4e"
     end
   end
 

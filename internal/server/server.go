@@ -21,7 +21,7 @@ import (
 	"github.com/xpier/xissue/internal/store"
 )
 
-const Version = "0.8.16"
+const Version = "0.8.17"
 
 type Server struct {
 	cfg    *config.Config
@@ -375,6 +375,8 @@ func (s *Server) routes() {
 	m.HandleFunc("PATCH /api/monitor/config", s.handlePatchMonitorConfig)
 	m.HandleFunc("POST /api/monitor/test-notify", s.handleTestNotify)
 	m.HandleFunc("GET /api/monitor/logs", s.handleMonitorLogs)
+	m.HandleFunc("GET /api/feedbacks", s.handleListFeedbacks)
+	m.HandleFunc("POST /api/feedbacks", s.handleCreateFeedback)
 	m.HandleFunc("POST /api/monitor/trigger", s.handleMonitorTrigger)
 	m.HandleFunc("POST /api/monitor/sync", s.handleSyncAllIssues)
 	m.HandleFunc("POST /api/monitor/prune", s.handleMonitorPrune)

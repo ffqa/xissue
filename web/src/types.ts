@@ -467,6 +467,17 @@ export interface CommitInfo {
   parents?: string[];
 }
 
+export interface Feedback {
+  id: number;
+  projectId: number;
+  issueId?: number;
+  runId?: number;
+  kind: string;
+  payload: Record<string, unknown>;
+  actor: string;
+  createdAt: string;
+}
+
 export interface RepoBlob {
   content: string;
   binary: boolean;

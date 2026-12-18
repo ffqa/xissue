@@ -64,4 +64,5 @@ xIssue 是**单人自托管**的 issue 编排台：issue → 指派 Agent → �
 
 ## 实施进度
 
-- 2026-12-16：kander 三卡废弃（看板数据目录已被移除，本地/远程 kander 分支与 worktree 已清理）；本清单第 1–3 步实施：README/HANDOFF 定位更新、monitor 设置合并为单编辑入口（/monitor 保留运行状态+日志+手动同步）、`taskListsEnabled` 落地（新项目关、存量开、自动测试计划随开关、MCP 按项目门禁、侧栏入口随开关隐藏）。
+- 2026-12-16：kander 三卡废弃（其中 C1 反馈台账于 0.8.17 按原方案直接实施）（看板数据目录已被移除，本地/远程 kander 分支与 worktree 已清理）；本清单第 1–3 步实施：README/HANDOFF 定位更新、monitor 设置合并为单编辑入口（/monitor 保留运行状态+日志+手动同步）、`taskListsEnabled` 落地（新项目关、存量开、自动测试计划随开关、MCP 按项目门禁、侧栏入口随开关隐藏）。
+- 2026-12-18：反馈台账落地（0.8.17）；下一步为可教学 Triage（C2）。

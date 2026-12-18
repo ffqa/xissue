@@ -10,6 +10,7 @@ import (
 
 	"github.com/xpier/xissue/internal/domain"
 	"github.com/xpier/xissue/internal/runner"
+	"github.com/xpier/xissue/internal/store"
 )
 
 func (s *Server) handleListRuns(w http.ResponseWriter, r *http.Request) {
@@ -142,9 +143,18 @@ func (s *Server) handleCancelRun(w http.ResponseWriter, r *http.Request) {
 	if !ok {
 		return
 	}
+	run, _ := s.st.GetRun(r.Context(), id)
 	if err := s.runner.Cancel(id); err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
+	}
+	if run != nil {
+		if issue, ierr := s.st.GetIssue(r.Context(), run.IssueID); ierr == nil && issue != nil {
+			rid := run.ID
+			s.recordFeedback(store.FeedbackKindRunCancel, issue, &rid, map[string]any{
+				"runId": run.ID, "agent": run.Agent, "status": run.Status,
+			})
+		}
 	}
 	w.WriteHeader(http.StatusNoContent)
 }

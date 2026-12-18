@@ -586,6 +586,13 @@
 - **monitor 单入口**: 配置编辑只在 `/settings` 的「🛰 监控与同步」；`/monitor` 保留状态/暂停/手动同步/日志，并提供跳转链接。
 - kander 编排组（20261212-self-evolution-group）随用户决定废弃：看板数据目录已移除，本地/远程分支、worktree 已清理。
 
+### 2.70 反馈台账（0.8.17）
+
+- **表**: `feedbacks(project_id, issue_id, run_id, kind, payload JSON, actor, created_at)` + 索引；schema.sql 全量 `CREATE IF NOT EXISTS` 覆盖存量库。kind 常量在 `store/feedback.go`。
+- **埋点在 HTTP 层**: `handleUpdateIssue`（标签 diff → `label_edit`；done 转换 → `issue_close`）、`handleCancelRun`（→ `run_cancel`）。store/自动化路径不写，天然排除自动行为。
+- **API**: `GET /api/feedbacks`（projectId/kind/limit/offset + total）、`POST /api/feedbacks`（显式写入，供后续遥控命令复用）。
+- **UI**: `/feedbacks` 系统页（项目/类型过滤 + 表格）。测试覆盖 store 增删过滤与 handler 埋点。
+
 ## 3. 核心架构与关键代码索引
 
 ```mermaid

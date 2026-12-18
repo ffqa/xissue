@@ -7,6 +7,13 @@
 - 处理完一个任务批次且没有排队的后续任务时，**立即发版**，不把已提交改动留在未发布状态。
 - 每个 tag 必须有对应 CHANGELOG 条目；发布流程见 `scripts/brew-publish.sh` 与 `.github/workflows/release.yml`。
 
+## [0.8.17] - 2026-12-18
+
+### Added
+
+- **反馈台账（自进化地基，POSITIONING 第 4 步）**：`feedbacks` 表自动记录人工干预——手动改标签（含旧/新值）、手动关闭 Issue、取消 Run；自动同步/自动预开发路径不产生记录。`GET/POST /api/feedbacks`（分页 + 项目/类型过滤），侧栏新增「🧾 反馈记录」页。
+- 明确这个台账是可教学 Triage 与后续进化机制的输入数据。
+
 ## [0.8.16] - 2026-12-16
 
 ### Changed

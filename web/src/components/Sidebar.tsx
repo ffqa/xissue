@@ -14,9 +14,10 @@ const SYSTEM_LINKS: { to: string; icon: string; label: string; match?: string }[
   { to: '/mcp', icon: '🔌', label: 'MCP 接入' },
   { to: '/schedules', icon: '⏱', label: '计划任务' },
   { to: '/jobs', icon: '📋', label: '任务队列' },
+  { to: '/feedbacks', icon: '🧾', label: '反馈记录' },
 ];
 
-export const SYSTEM_ROUTES = ['/settings', '/monitor', '/usage', '/plugins', '/agents', '/mcp', '/schedules', '/jobs'];
+export const SYSTEM_ROUTES = ['/settings', '/monitor', '/usage', '/plugins', '/agents', '/mcp', '/schedules', '/jobs', '/feedbacks'];
 
 export function isSystemRoute(pathname: string): boolean {
   return SYSTEM_ROUTES.some((p) => pathname === p || pathname.startsWith(`${p}/`));

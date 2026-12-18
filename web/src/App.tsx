@@ -7,6 +7,7 @@ import { Toaster } from './toast';
 import { useTheme } from './theme';
 import { AgentManagerModal } from './components/AgentManagerModal';
 import { MonitorModal } from './components/MonitorModal';
+import { FeedbacksPage } from './pages/FeedbacksPage';
 import { UsageModal } from './components/UsageModal';
 import { PluginManagerModal } from './components/PluginManagerModal';
 import { StatusBar } from './components/StatusBar';
@@ -297,6 +298,7 @@ export default function App() {
               }
             />
             <Route path="/jobs" element={<JobsModal />} />
+            <Route path="/feedbacks" element={<FeedbacksPage />} />
             <Route path="*" element={<div className="page empty">页面不存在</div>} />
           </Routes>
         </main>

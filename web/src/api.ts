@@ -15,6 +15,7 @@ import type {
   CommitDetail,
   CommitInfo,
   RepoBlob,
+  Feedback,
   DevMode,
   Health,
   HookStatus,
@@ -327,6 +328,8 @@ export const api = {
     get<CommitDetail>(`/api/repos/${repoId}/commits/${encodeURIComponent(sha)}`),
   repoBlob: (repoId: number, ref: string, path: string) =>
     get<RepoBlob>(`/api/repos/${repoId}/blob?ref=${encodeURIComponent(ref)}&path=${encodeURIComponent(path)}`),
+  feedbacks: (projectId = 0, kind = '', limit = 100, offset = 0) =>
+    get<{ items: Feedback[]; total: number }>(`/api/feedbacks?${q({ projectId, kind, limit, offset })}`),
 
   issues: (projectId: number) => get<Issue[]>(`/api/projects/${projectId}/issues`),
   archivedIssues: (projectId: number, q = '', limit = 100, offset = 0) =>

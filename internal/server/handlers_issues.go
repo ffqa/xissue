@@ -2,11 +2,13 @@ package server
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -209,14 +211,62 @@ func (s *Server) handleUpdateIssue(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
+	old, err := s.st.GetIssue(r.Context(), id)
+	if err != nil {
+		writeStoreErr(w, err)
+		return
+	}
 	issue, err := s.st.UpdateIssue(r.Context(), id, patch)
 	if err != nil {
 		writeErr(w, http.StatusBadRequest, err)
 		return
 	}
+	s.recordIssueFeedback(old, issue, patch)
 	s.runner.ExportIssueMarkdown(r.Context(), issue.ID)
 	s.hub.BroadcastIssueUpdated(issue)
 	writeJSON(w, http.StatusOK, issue)
+}
+
+// recordIssueFeedback logs human interventions on issues (label edits, manual
+// closes). Automatic paths bypass the HTTP handler and never write here.
+func (s *Server) recordIssueFeedback(old, issue *domain.Issue, patch store.IssuePatch) {
+	if old == nil || issue == nil {
+		return
+	}
+	if patch.Labels != nil && !slices.Equal(old.Labels, issue.Labels) {
+		s.recordFeedback(store.FeedbackKindLabelEdit, issue, nil, map[string]any{
+			"key": issue.Key, "old": old.Labels, "new": issue.Labels,
+		})
+	}
+	if patch.Status != nil && *patch.Status == domain.IssueDone && old.Status != domain.IssueDone {
+		s.recordFeedback(store.FeedbackKindIssueClose, issue, nil, map[string]any{
+			"key": issue.Key, "from": old.Status,
+		})
+	}
+}
+
+// recordFeedback writes one feedback row; failures are non-fatal and logged.
+func (s *Server) recordFeedback(kind string, issue *domain.Issue, runID *int64, payload any) {
+	f := &domain.Feedback{ProjectID: issue.ProjectID, Kind: kind, Payload: feedbackJSON(payload), Actor: "user"}
+	if issue.ID > 0 {
+		id := issue.ID
+		f.IssueID = &id
+	}
+	f.RunID = runID
+	if _, err := s.st.AddFeedback(context.Background(), f); err != nil {
+		s.runner.LogMonitor("WARN", "feedback", fmt.Sprintf("反馈记录写入失败 (%s): %v", kind, err))
+	}
+}
+
+func feedbackJSON(v any) json.RawMessage {
+	b, err := json.Marshal(v)
+	if err != nil || len(b) == 0 || string(b) == "null" {
+		return json.RawMessage(`{}`)
+	}
+	if len(b) > 8192 {
+		b = b[:8192]
+	}
+	return json.RawMessage(b)
 }
 
 func (s *Server) cancelIssueRuns(ctx context.Context, issueID int64) {

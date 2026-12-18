@@ -33,6 +33,19 @@ const (
 	DevModeMainDev    DevMode = "main_dev"    // main 和 dev 模式（默认提 PR 到 dev，可提 PR 到 main）
 )
 
+// Feedback records a human intervention on system behavior (label edits,
+// manual closes, run cancels, remote commands). Automatic paths never write it.
+type Feedback struct {
+	ID        int64           `json:"id"`
+	ProjectID int64           `json:"projectId"`
+	IssueID   *int64          `json:"issueId,omitempty"`
+	RunID     *int64          `json:"runId,omitempty"`
+	Kind      string          `json:"kind"`
+	Payload   json.RawMessage `json:"payload"`
+	Actor     string          `json:"actor"`
+	CreatedAt string          `json:"createdAt"`
+}
+
 // ProjectWorkflow controls the engineering workflow injected into each run's
 // AGENTS.md. All switches default to off.
 type ProjectWorkflow struct {
